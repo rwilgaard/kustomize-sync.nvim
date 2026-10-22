@@ -22,11 +22,26 @@ end
 -- prompt: add the directory, or list it whole in place of files it had by path.
 -- Without this the two ways of creating one leave the parent in different
 -- states.
+--
+-- With `confirm_sync` the changes go through the checkbox menu first. An
+-- empty plan has nothing to ask about.
 M.sync = function(ctx, opts)
-  local created = require("kustomize-sync.sync").sync(ctx, opts)
-  if created then
-    require("kustomize-sync.ui").handle_change("add", created, ctx.refresh, "file", opts)
+  local sync = require("kustomize-sync.sync")
+  local plan = sync.plan(ctx, opts)
+  if not plan then return end
+
+  local function finish()
+    if ctx.refresh then ctx.refresh() end
+    if plan.created then
+      require("kustomize-sync.ui").handle_change("add", plan.created, ctx.refresh, "file", opts)
+    end
   end
+
+  if #plan.changes == 0 or not config.resolve(opts).confirm_sync then
+    sync.commit(plan, plan.changes, opts)
+    return finish()
+  end
+  require("kustomize-sync.ui").confirm_sync(plan, opts, finish)
 end
 M.interactive_sync = function(...) return require("kustomize-sync.ui").interactive_sync(...) end
 M.batch_handle_changes = function(...) return require("kustomize-sync.ui").batch_handle_changes(...) end

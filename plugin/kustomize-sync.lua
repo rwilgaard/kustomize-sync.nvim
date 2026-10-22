@@ -22,12 +22,13 @@ local function get_current_buf_ctx()
   }
 end
 
-vim.api.nvim_create_user_command("KustomizeSync", function()
+-- Bang writes without the confirm menu.
+vim.api.nvim_create_user_command("KustomizeSync", function(args)
   local ctx = get_current_buf_ctx()
   if ctx then
-    require("kustomize-sync").sync(ctx)
+    require("kustomize-sync").sync(ctx, args.bang and { confirm_sync = false } or nil)
   end
-end, {})
+end, { bang = true })
 
 vim.api.nvim_create_user_command("KustomizeInteractiveSync", function()
   local ctx = get_current_buf_ctx()

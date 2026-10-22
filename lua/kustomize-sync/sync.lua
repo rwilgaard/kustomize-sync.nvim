@@ -709,7 +709,12 @@ local function is_stale(dir, r)
   return stat == nil and not M.is_remote(r)
 end
 
-M.sync = function(ctx, opts)
+-- What a sync of the directory behind `ctx` would change, without changing
+-- it: `{ changes, created }`, or nil when there is nothing to sync against.
+-- `changes` is items for apply_changes. A directory with no kustomization
+-- does get one here, which is the one write a plan makes; `created` is then
+-- its path, for the caller to tell the kustomization above about.
+M.plan = function(ctx, opts)
   local dir = M.ctx_dir(ctx)
   if vim.fn.isdirectory(dir) ~= 1 then
     vim.notify("Not a directory: " .. dir, vim.log.levels.WARN)
@@ -749,19 +754,32 @@ M.sync = function(ctx, opts)
     end
   end
 
-  if M.apply_changes(changes, opts) then
-    vim.notify(
-      created and "Kustomize base created and synced" or "Kustomization synced",
-      vim.log.levels.INFO
-    )
-  else
-    vim.notify("Kustomization sync did not complete; see the errors above", vim.log.levels.WARN)
-  end
-  if ctx.refresh then ctx.refresh() end
+  return { changes = changes, created = created and target or nil }
+end
 
-  -- The path of a kustomization this run created, for the caller to follow up
-  -- on: the kustomization above it knows nothing about it yet.
-  return created and target or nil
+-- Write `items`, all of a plan's changes or the ones the user kept, and say
+-- how it went.
+M.commit = function(plan, items, opts)
+  local ok = M.apply_changes(items, opts)
+  if not ok then
+    vim.notify("Kustomization sync did not complete; see the errors above", vim.log.levels.WARN)
+  elseif plan.created then
+    vim.notify("Kustomize base created and synced", vim.log.levels.INFO)
+  else
+    vim.notify(#items == 0 and "Kustomization already in sync" or "Kustomization synced",
+      vim.log.levels.INFO)
+  end
+  return ok
+end
+
+-- Plan and commit in one go, asking nothing. Returns the path of a
+-- kustomization this run created.
+M.sync = function(ctx, opts)
+  local plan = M.plan(ctx, opts)
+  if not plan then return end
+  M.commit(plan, plan.changes, opts)
+  if ctx.refresh then ctx.refresh() end
+  return plan.created
 end
 
 return M
