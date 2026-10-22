@@ -8,7 +8,7 @@ list out.
 ## What it does
 
 - **Sync on demand.** `:KustomizeSync` adds what's on disk but not listed and
-  drops what's listed but gone.
+  drops what's listed but gone, after showing you the list.
 - **Prompts from your file explorer.** Create, delete, rename or move something
   in Neo-tree or Oil and one prompt covers the change.
 - **Checkbox menu.** `:KustomizeInteractiveSync` lets you tick resources in and
@@ -63,7 +63,8 @@ Open any file next to a `kustomization.yaml` and run:
 
 | Command | What it does |
 | --- | --- |
-| `:KustomizeSync` | Sync the list with the directory. Creates the kustomization if there isn't one. |
+| `:KustomizeSync` | Sync the list with the directory. Shows the changes first: `<Space>` leaves one out, `<CR>` writes the rest, `q` cancels. Creates the kustomization if there isn't one. |
+| `:KustomizeSync!` | Same, without asking. |
 | `:KustomizeInteractiveSync` | Checkbox menu. `<Space>` toggles an entry or opens a folded directory. Each toggle is written straight away. |
 | `:KustomizeBuild` | Preview `kustomize build` for the nearest kustomization. |
 | `:KustomizeBuild!` | Same, and start a new baseline to compare against. |
@@ -118,6 +119,7 @@ Everything is optional. These are the defaults:
 ```lua
 require("kustomize-sync").setup({
   sort_resources = true, -- keep .resources sorted
+  confirm_sync = true,   -- :KustomizeSync shows its changes before writing
   format_command = nil,  -- e.g. { "yamlfmt" }, run on the file after each write
   nested = "auto",       -- "auto" | "kustomization" | "path", see below
   build = {

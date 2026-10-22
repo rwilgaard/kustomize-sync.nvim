@@ -2,6 +2,9 @@ local M = {}
 
 M.defaults = {
   sort_resources = true,
+  -- Show what :KustomizeSync would add and remove in a checkbox menu before
+  -- writing any of it. `:KustomizeSync!` skips the menu for one run.
+  confirm_sync = true,
   -- External formatter run over a kustomization after this plugin writes to it,
   -- e.g. { "yamlfmt" }. A string, a list for extra flags, or nil to leave yq's
   -- output alone. The tool resolves its own config, so a global one works

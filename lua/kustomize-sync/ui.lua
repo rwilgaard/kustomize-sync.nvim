@@ -210,7 +210,10 @@ end
 -- <Space> to leave a line out, <CR> to write the rest. An entry that could take
 -- another form (a new directory as its own kustomization, or its files by path)
 -- is marked, and <Tab> on it switches.
-local function confirm_entries(entries, refresh, opts)
+--
+-- `apply` takes the ticked items in place of sync.apply_changes, and
+-- `on_close` runs once the menu is gone, applied or not.
+local function confirm_entries(entries, refresh, opts, apply, on_close)
   local switchable = false
   for _, entry in ipairs(entries) do
     if entry.alt then switchable = true end
@@ -344,7 +347,7 @@ local function confirm_entries(entries, refresh, opts)
     for _, row in ipairs(rows) do
       if not unselected[row.item] then table.insert(approved, row.item) end
     end
-    sync.apply_changes(approved, opts)
+    if apply then apply(approved) else sync.apply_changes(approved, opts) end
     m:unmount()
   end
 
@@ -353,7 +356,29 @@ local function confirm_entries(entries, refresh, opts)
   m:map("n", "<CR>", confirm, { noremap = true, nowait = true })
   map_navigation(m, { "j", "<Down>" }, { "k", "<Up>" })
 
-  m:on("BufLeave", function() if refresh then refresh() end end)
+  m:on("BufLeave", function()
+    if refresh then refresh() end
+    -- Scheduled: the menu is still the current window here, and what follows
+    -- may open one of its own.
+    if on_close then vim.schedule(on_close) end
+  end)
+end
+
+-- The changes a sync planned, for the user to tick through before any is
+-- written. `done` runs after the menu closes, whatever happened in it.
+M.confirm_sync = function(plan, opts, done)
+  local entries = vim.tbl_map(function(item) return { items = { item } } end, plan.changes)
+  local applied = false
+  confirm_entries(entries, nil, opts, function(items)
+    applied = #items > 0
+    if applied then sync.commit(plan, items, opts) end
+  end, function()
+    -- The sync was called off, but the kustomization it needed first is there.
+    if plan.created and not applied then
+      vim.notify("Kustomize base created", vim.log.levels.INFO)
+    end
+    done()
+  end)
 end
 
 M.batch_handle_changes = function(changes, refresh, opts)

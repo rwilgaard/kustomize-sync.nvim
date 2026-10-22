@@ -45,9 +45,10 @@ a kustomization, or that `.resources` already lists files out of, keeps the
 form it has. Where a form has nothing to offer there is no prompt: a new
 empty directory can't be listed by path.
 
-`:KustomizeSync` follows the same preference without asking. With paths
-preferred it lists the yaml files of a directory that has no kustomization;
-with directories preferred it leaves such a directory alone.
+`:KustomizeSync` follows the same preference without offering the other
+form. With paths preferred it lists the yaml files of a directory that has
+no kustomization; with directories preferred it leaves such a directory
+alone.
 
 A directory that is already listed can change form too. Creating
 `deploy/kustomization.yaml` while `.resources` lists files under `deploy/`
@@ -139,6 +140,7 @@ nothing `.resources` records, so nothing is asked.
 Call `setup()` once. Defaults: >lua
     require("kustomize-sync").setup({
       sort_resources = true,
+      confirm_sync = true,
       format_command = nil,
       nested = "auto",
       build = {
@@ -160,6 +162,10 @@ Call `setup()` once. Defaults: >lua
     })
 <
 `sort_resources`         Alphabetically sort `.resources` on add.
+`confirm_sync`           Have `:KustomizeSync` list what it would add and
+                         remove in a checkbox menu before writing. `false`
+                         writes straight away, as `:KustomizeSync!` does for
+                         one run.
 `nested`                 How a file in a new subdirectory is listed when
                          nothing about that directory says: "kustomization"
                          (the directory gets its own and is listed whole),
@@ -199,8 +205,14 @@ Call `setup()` once. Defaults: >lua
 4. COMMANDS                                             *kustomize-sync-commands*
 
                                                                 *:KustomizeSync*
-:KustomizeSync           Sync the directory of the active buffer against its
-                         `kustomization.yaml`.
+:KustomizeSync[!]        Sync the directory of the active buffer against its
+                         `kustomization.yaml`. The changes are listed in a
+                         checkbox menu first, all ticked: <Space> leaves one
+                         out, <CR> writes the rest, `q` cancels. Nothing to
+                         change means no menu. With [!], or with
+                         `confirm_sync` off, the changes are written without
+                         asking. A directory with no kustomization gets one
+                         before the menu opens.
 
                                                      *:KustomizeInteractiveSync*
 :KustomizeInteractiveSync
