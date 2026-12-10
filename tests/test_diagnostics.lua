@@ -157,7 +157,7 @@ T["hint"]["names what sync would add"] = function()
   eq(report(buf), { "3 HINT Not listed: apps, b.yaml" })
 
   -- The same names, by construction.
-  sync.sync(H.ctx(root))
+  H.sync(root)
   eq(H.listed(root), { "a.yaml", "apps", "b.yaml" })
 end
 

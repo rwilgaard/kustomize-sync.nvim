@@ -5,9 +5,7 @@ local sync = require("kustomize-sync.sync")
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set({ hooks = H.hooks })
 
-local function run(dir)
-  return sync.sync(H.ctx(dir))
-end
+local run = H.sync
 
 T["sync"] = MiniTest.new_set()
 

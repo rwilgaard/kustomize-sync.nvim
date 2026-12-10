@@ -58,6 +58,14 @@ H.ctx = function(path)
   return { path = path, is_dir = vim.fn.isdirectory(path) == 1, refresh = function() end }
 end
 
+-- :KustomizeSync! without the plugin around it: plan, write all of it, and
+-- return the kustomization it had to create.
+H.sync = function(root)
+  local plan = sync.plan(H.ctx(root))
+  if plan then sync.commit(plan, plan.changes) end
+  return plan and plan.created
+end
+
 -- What .resources of the kustomization in `dir` lists, in file order.
 H.listed = function(dir)
   return (sync.current_resources(dir .. "/kustomization.yaml"))

@@ -772,14 +772,4 @@ M.commit = function(plan, items, opts)
   return ok
 end
 
--- Plan and commit in one go, asking nothing. Returns the path of a
--- kustomization this run created.
-M.sync = function(ctx, opts)
-  local plan = M.plan(ctx, opts)
-  if not plan then return end
-  M.commit(plan, plan.changes, opts)
-  if ctx.refresh then ctx.refresh() end
-  return plan.created
-end
-
 return M
