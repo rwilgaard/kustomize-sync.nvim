@@ -22,6 +22,34 @@ for _, action in ipairs({ "sync", "interactive_sync", "build" }) do
   end
 end
 
+-- Neo-tree fires one event per file, and a paste of several copies them one
+-- after another, each event in a tick of its own. Prompting per event stacked
+-- a prompt per file on top of each other, so events are queued and handled
+-- together once they stop coming. One change keeps its own prompt; more go
+-- through the batch menu, as an oil write does.
+M.DEBOUNCE_MS = 100
+
+local pending, timer = {}, nil
+
+local function flush(refresh)
+  local changes = pending
+  pending = {}
+  if #changes == 0 then return end
+  if #changes == 1 then
+    local c = changes[1]
+    if c.op == "move" then return ks.handle_move(c.src, c.dest, refresh) end
+    return ks.handle_change(c.op, c.filepath, refresh)
+  end
+  ks.batch_handle_changes(changes, refresh)
+end
+
+function M.queue_change(change, refresh)
+  table.insert(pending, change)
+  timer = timer or vim.uv.new_timer()
+  timer:stop()
+  timer:start(M.DEBOUNCE_MS, 0, vim.schedule_wrap(function() flush(refresh) end))
+end
+
 local registered = false
 
 function M.setup()
@@ -38,11 +66,15 @@ function M.setup()
       end
       evs.subscribe({
         event = evs.FILE_ADDED,
-        handler = function(filepath) ks.handle_change("add", filepath, refresh) end
+        handler = function(filepath)
+          M.queue_change({ op = "add", filepath = filepath }, refresh)
+        end
       })
       evs.subscribe({
         event = evs.FILE_DELETED,
-        handler = function(filepath) ks.handle_change("remove", filepath, refresh) end
+        handler = function(filepath)
+          M.queue_change({ op = "remove", filepath = filepath }, refresh)
+        end
       })
       -- Both of these fire with a { source, destination } table, unlike
       -- FILE_ADDED and FILE_DELETED, which pass the path on its own.
@@ -51,7 +83,7 @@ function M.setup()
           event = event,
           handler = function(args)
             if type(args) ~= "table" or not args.source or not args.destination then return end
-            ks.handle_move(args.source, args.destination, refresh)
+            M.queue_change({ op = "move", src = args.source, dest = args.destination }, refresh)
           end
         })
       end
