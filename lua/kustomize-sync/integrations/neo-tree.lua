@@ -34,7 +34,6 @@ local pending, timer = {}, nil
 local function flush(refresh)
   local changes = pending
   pending = {}
-  if #changes == 0 then return end
   if #changes == 1 then
     local c = changes[1]
     if c.op == "move" then return ks.handle_move(c.src, c.dest, refresh) end

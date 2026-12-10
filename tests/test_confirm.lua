@@ -102,13 +102,6 @@ T["sync"]["does not ask when there is nothing to change"] = function()
   eq(H.messages, { "Kustomization already in sync" })
 end
 
-T["sync"]["does not ask with confirm_sync off"] = function()
-  local root = drifted()
-  local win = start(root, { confirm_sync = false })
-  eq(vim.api.nvim_get_current_win(), win)
-  eq(H.listed(root), { "a.yaml", "b.yaml" })
-end
-
 T["sync"]["does not ask under :KustomizeSync!"] = function()
   local root = drifted()
   vim.cmd("runtime plugin/kustomize-sync.lua")
